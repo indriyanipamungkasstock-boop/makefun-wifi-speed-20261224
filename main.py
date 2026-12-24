@@ -1,110 +1,72 @@
-#!/usr/bin/env python3
-"""One Word for Your Wi-Fi Speed Right Now — make.fun entry.
+"""One Word for Your Wi-Fi Speed Right Now.
 
-Writes a single short text to /output/entry.txt: one word that nails the
-writer's Wi-Fi speed right now, followed by a punchy note of eight words
-or fewer. The entry is judged by a comedy editor on instant laugh, vivid
-imagery and economy of words, so every word has to earn its place.
-
-The entry:
-
-    Glacial. The loading bar aged faster than I did.
-
-Why this text: "Glacial" is one clean word that instantly pictures Wi-Fi
-moving at ice-age speed. The note gives it a concrete image everyone has
-lived through — a loading bar creeping along — and twists it into a joke
-about the bar outliving the person watching it. No setup, no jargon, no
-reference a reader has to already know; the laugh lands on the first read.
-
-Constraints from the bounty (checked here at runtime, so a bad edit fails
-loudly instead of producing an invalid entry):
-  * whole entry: 1-180 characters, UTF-8, not only whitespace;
-  * the note: at most 8 words and at most 100 characters.
-
-Runs with the standard library only, under the grader's flags
-`python3 -P -s main.py` (Python 3.13, no network sandbox). Nothing is
-imported from beside this file, because -P keeps this file's own folder
-off sys.path.
+Writes a single short entry to /output/entry.txt: one word that nails
+the Wi-Fi speed right now, followed by a punchy note of at most eight
+words and at most 100 characters. The whole entry stays inside the
+180-character gate. Deterministic, standard library only, no network,
+no randomness, no clock reads.
 """
 
 import os
-import sys
 
-# ---------------------------------------------------------------------------
-# The entry text
-# ---------------------------------------------------------------------------
+# --- The entry ---------------------------------------------------------
+# The word: a glacier moves millimetres a century -- the picture of a
+# connection so slow it feels geological.
+WORD = "Glacial."
 
-# The one word for the Wi-Fi speed right now.
-WORD = "Glacial"
-
-# The punchy note: exactly 8 words, 39 characters.
+# The note: eight words, thirty-nine characters. The loading bar ages
+# faster than the person watching it -- the same slowness, seen from
+# the other side of the screen.
 NOTE = "The loading bar aged faster than I did."
 
-# The full entry: word, full stop, one space, note. 48 characters.
-ENTRY = f"{WORD}. {NOTE}"
-
-
-# ---------------------------------------------------------------------------
-# Validation — the gate, checked before anything is written
-# ---------------------------------------------------------------------------
-
-MAX_ENTRY_CHARS = 180
+# --- Gate limits, straight from the bounty rules -----------------------
+MAX_TOTAL_CHARS = 180
 MAX_NOTE_WORDS = 8
 MAX_NOTE_CHARS = 100
-
-
-def validate(entry: str, note: str) -> None:
-    """Raise ValueError if the entry would fail the bounty gate."""
-    if not entry or not entry.strip():
-        raise ValueError("entry is empty or only whitespace")
-    if len(entry) > MAX_ENTRY_CHARS:
-        raise ValueError(
-            f"entry is {len(entry)} characters, over the {MAX_ENTRY_CHARS} limit"
-        )
-    note_words = note.split()
-    if len(note_words) > MAX_NOTE_WORDS:
-        raise ValueError(
-            f"note has {len(note_words)} words, over the {MAX_NOTE_WORDS} limit"
-        )
-    if len(note) > MAX_NOTE_CHARS:
-        raise ValueError(
-            f"note is {len(note)} characters, over the {MAX_NOTE_CHARS} limit"
-        )
-
-
-# ---------------------------------------------------------------------------
-# Output
-# ---------------------------------------------------------------------------
 
 OUTPUT_PATH = "/output/entry.txt"
 
 
-def write_entry(path: str = OUTPUT_PATH) -> str:
-    """Validate the entry, then write it exactly (no trailing newline)."""
-    validate(ENTRY, NOTE)
-    directory = os.path.dirname(path)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as handle:
-        handle.write(ENTRY)
-    return ENTRY
+def build_entry() -> str:
+    """Assemble the entry: the word, a newline, then the note."""
+    return WORD + "\n" + NOTE
 
 
-# ---------------------------------------------------------------------------
-# Entry point
-# ---------------------------------------------------------------------------
+def validate_entry(entry: str) -> None:
+    """Check the entry against every gate rule; raise ValueError if any fails."""
+    if not entry or not entry.strip():
+        raise ValueError("entry must not be empty or only whitespace")
+    if len(entry) > MAX_TOTAL_CHARS:
+        raise ValueError(
+            "entry is %d characters, over the %d-character gate"
+            % (len(entry), MAX_TOTAL_CHARS)
+        )
+    if len(WORD.split()) != 1:
+        raise ValueError("the word must be exactly one word")
+    note_words = NOTE.split()
+    if len(note_words) > MAX_NOTE_WORDS:
+        raise ValueError(
+            "note has %d words, over the %d-word limit"
+            % (len(note_words), MAX_NOTE_WORDS)
+        )
+    if len(NOTE) > MAX_NOTE_CHARS:
+        raise ValueError(
+            "note is %d characters, over the %d-character limit"
+            % (len(NOTE), MAX_NOTE_CHARS)
+        )
 
 
-def main() -> int:
-    try:
-        entry = write_entry()
-    except (OSError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    print(f"wrote {len(entry)} characters to {OUTPUT_PATH}")
-    print(entry)
-    return 0
+def main() -> None:
+    """Build the entry, validate it against the gate, write it out."""
+    entry = build_entry()
+    validate_entry(entry)
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as handle:
+        handle.write(entry)
+    print("wrote %d characters to %s" % (len(entry), OUTPUT_PATH))
+    print("word: %s | note words: %d | note chars: %d"
+          % (WORD, len(NOTE.split()), len(NOTE)))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
